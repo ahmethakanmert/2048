@@ -2,32 +2,68 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>2048</title>
+<title>Oyun Merkezi — 2048 ve Mini Oyunlar</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23f23f4d'/%3E%3Ctext x='50' y='63' font-family='Arial,sans-serif' font-weight='800' font-size='36' text-anchor='middle' fill='white'%3E2048%3C/text%3E%3C/svg%3E">
-<meta name="claude:search" content="2048 sayı birleştirme oyunu. Ok tuşları veya kaydırma ile kareleri hareket ettirip aynı sayıları birleştirirsin ve 2048 karesine ulaşmaya çalışırsın. Koyu mavi tonlarda, telefonda da oynanır. Benzer oyunlar: 2048, Threes.">
+<meta name="claude:search" content="Oyun Merkezi: 2048, Yılan, Hafıza ve XOX mini oyunları. Ana sayfadan istediğin oyunu seçip oynayabilirsin.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap">
 <style>
 :root{
-  --bg:#eef3f7;--fg:#14202b;--muted:#5b6b79;--board:#c3d0db;--cell:#d6e0e8;--btn:#14202b;--btnfg:#eef3f7;--panel:#fffffff0;
+  --bg:#eef3f7;--fg:#14202b;--muted:#5b6b79;--board:#c3d0db;--cell:#d6e0e8;--card:#ffffff;--card-border:#d6e0e8;--btn:#14202b;--btnfg:#eef3f7;--panel:#fffffff0;
   --gap:10px;--s:min(92vw,440px);--cell-s:calc((var(--s) - 5 * var(--gap)) / 4);
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e151c;--fg:#e8eef3;--muted:#8fa1b0;--board:#16212b;--cell:#1f2e3b;--btn:#e8eef3;--btnfg:#0e151c;--panel:#0e151cf0}}
-:root[data-theme="dark"]{--bg:#0e151c;--fg:#e8eef3;--muted:#8fa1b0;--board:#16212b;--cell:#1f2e3b;--btn:#e8eef3;--btnfg:#0e151c;--panel:#0e151cf0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e151c;--fg:#e8eef3;--muted:#8fa1b0;--board:#16212b;--cell:#1f2e3b;--card:#16212b;--card-border:#243545;--btn:#e8eef3;--btnfg:#0e151c;--panel:#0e151cf0}}
+:root[data-theme="dark"]{--bg:#0e151c;--fg:#e8eef3;--muted:#8fa1b0;--board:#16212b;--cell:#1f2e3b;--card:#16212b;--card-border:#243545;--btn:#e8eef3;--btnfg:#0e151c;--panel:#0e151cf0}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:Sora,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px}
-header{width:var(--s);display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{margin:0;font-size:clamp(2.4rem,10vw,3.4rem);font-weight:800;letter-spacing:-.04em;line-height:1}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font-family:Sora,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px}
+
+.view{display:none;flex-direction:column;align-items:center;gap:18px;width:100%;max-width:680px;animation:fadeIn .18s ease-out}
+.view.active{display:flex}
+.game-view{max-width:var(--s)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+button{font:inherit;font-weight:700;background:var(--btn);color:var(--btnfg);border:0;border-radius:8px;padding:10px 16px;cursor:pointer;transition:transform .1s ease,opacity .15s ease}
+button:hover{opacity:.92}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid #5a9bd0;outline-offset:2px}
+.btn-ghost{background:var(--board);color:var(--fg);padding:8px 13px;font-size:.88rem}
+.icon-btn{background:var(--board);color:var(--fg);width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;font-size:1.1rem}
+
+/* Home Page */
+.home-head{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.home-head h1{margin:0;font-size:clamp(2rem,7vw,2.8rem);font-weight:800;letter-spacing:-.04em;line-height:1.05}
+.home-head p{margin:6px 0 0;color:var(--muted);font-size:.95rem}
+.games-grid{width:100%;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media (max-width:540px){.games-grid{grid-template-columns:1fr}}
+
+.game-card{background:var(--card);border:1px solid var(--card-border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;cursor:pointer;text-align:left;color:var(--fg);font-weight:500;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.game-card:hover{transform:translateY(-3px);border-color:#5a9bd0;box-shadow:0 10px 24px -10px rgba(20,32,43,.22)}
+.game-card:active{transform:translateY(-1px)}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.game-badge{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.15rem;color:#fff;flex-shrink:0}
+.badge-2048{background:#f23f4d;font-size:.95rem}
+.badge-snake{background:#2ea86f}
+.badge-memory{background:#8b73d9}
+.badge-xox{background:#5a9bd0}
+.stat-pill{background:var(--board);color:var(--fg);font-size:.75rem;font-weight:700;padding:5px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
+.game-card h2{margin:0;font-size:1.2rem;font-weight:800;letter-spacing:-.02em}
+.game-card p{margin:0;color:var(--muted);font-size:.85rem;line-height:1.45;flex:1}
+.card-cta{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;color:#5a9bd0;margin-top:2px}
+
+/* Shared Game Header & Bar */
+.top-nav{width:var(--s);display:flex;align-items:center;justify-content:space-between;gap:10px}
+header.game-header{width:var(--s);display:flex;align-items:center;justify-content:space-between;gap:12px}
+header.game-header h1{margin:0;font-size:clamp(2.1rem,9vw,3rem);font-weight:800;letter-spacing:-.04em;line-height:1}
 .scores{display:flex;gap:8px}
 .sc{background:var(--board);border-radius:8px;padding:6px 14px;text-align:center;min-width:76px}
 .sc small{display:block;font-size:.7rem;color:var(--muted);font-weight:500}
 .sc b{font-size:1.15rem;font-variant-numeric:tabular-nums}
 .bar{width:var(--s);display:flex;align-items:center;justify-content:space-between;gap:12px}
 .bar p{margin:0;color:var(--muted);font-size:.85rem;line-height:1.4}
-button{font:inherit;font-weight:700;background:var(--btn);color:var(--btnfg);border:0;border-radius:8px;padding:10px 16px;cursor:pointer}
-button:focus-visible{outline:3px solid #5a9bd0;outline-offset:2px}
+
+/* 2048 */
 #board{position:relative;width:var(--s);height:var(--s);background:var(--board);border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
 .cells,#tiles{position:absolute;inset:var(--gap)}
 .cells{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gap)}
@@ -44,35 +80,259 @@ button:focus-visible{outline:3px solid #5a9bd0;outline-offset:2px}
 .v256{background:#e8993f;font-size:calc(var(--cell-s) * .34)}.v512{background:#ee7f3a;font-size:calc(var(--cell-s) * .34)}
 .v1024{background:#f0623a;font-size:calc(var(--cell-s) * .28)}.v2048{background:#f23f4d;font-size:calc(var(--cell-s) * .28);box-shadow:0 0 0 3px #ffd36b}
 .vx{background:#14202b;color:#ffd36b;font-size:calc(var(--cell-s) * .26);box-shadow:0 0 0 3px #ffd36b}
-#msg{position:absolute;inset:0;border-radius:12px;background:var(--panel);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
-#msg.on{display:flex}
-#msg h2{margin:0;font-size:2rem;letter-spacing:-.03em}
-#msg p{margin:0 0 6px;color:var(--muted)}
-#msg div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-@media (prefers-reduced-motion:reduce){.tile{transition:none}.in{animation:none!important}}
+.overlay-msg{position:absolute;inset:0;border-radius:12px;background:var(--panel);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;z-index:10}
+.overlay-msg.on{display:flex}
+.overlay-msg h2{margin:0;font-size:2rem;letter-spacing:-.03em}
+.overlay-msg p{margin:0 0 6px;color:var(--muted)}
+.overlay-msg div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+/* Snake */
+#snake-wrap{position:relative;width:var(--s);height:var(--s);background:var(--board);border-radius:12px;padding:var(--gap);touch-action:none;user-select:none}
+#snake-canvas{width:100%;height:100%;display:block;border-radius:8px;background:var(--cell)}
+.dpad{display:none;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,46px);gap:6px;justify-content:center}
+.dpad button{padding:0;font-size:1.15rem;background:var(--board);color:var(--fg)}
+@media (pointer:coarse){.dpad{display:grid}}
+
+/* Memory */
+#mem-board{position:relative;width:var(--s);height:var(--s);background:var(--board);border-radius:12px;padding:var(--gap);display:grid;grid-template-columns:repeat(4,1fr);gap:var(--gap);user-select:none}
+.mcard{background:var(--cell);border:0;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:clamp(1.4rem,6vw,2rem);font-weight:800;color:transparent;cursor:pointer;transition:transform .16s ease,background .16s ease;padding:0}
+.mcard:hover{opacity:1;transform:scale(1.02)}
+.mcard.open,.mcard.done{background:var(--card);color:var(--fg);box-shadow:inset 0 0 0 2px #8b73d9}
+.mcard.done{background:#8b73d9;color:#fff;box-shadow:none;cursor:default}
+
+/* XOX */
+#xox-board{position:relative;width:var(--s);height:var(--s);background:var(--board);border-radius:12px;padding:var(--gap);display:grid;grid-template-columns:repeat(3,1fr);gap:var(--gap);user-select:none}
+.xcell{background:var(--cell);border:0;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:clamp(2.4rem,11vw,3.6rem);font-weight:800;color:var(--fg);cursor:pointer;padding:0}
+.xcell:hover{opacity:1;background:var(--card)}
+.xcell.x{color:#f23f4d}
+.xcell.o{color:#5a9bd0}
+.xcell.win{background:#e0b04f;color:#14202b}
+
+@media (prefers-reduced-motion:reduce){.tile,.view{transition:none;animation:none}.in{animation:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>2048</h1>
-  <div class="scores">
-    <div class="sc"><small>Puan</small><b id="score">0</b></div>
-    <div class="sc"><small>En iyi</small><b id="best">0</b></div>
+
+<!-- ANA SAYFA -->
+<section id="home-view" class="view active" aria-label="Ana sayfa">
+  <div class="home-head">
+    <div>
+      <h1>Oyun Merkezi</h1>
+      <p>Oynamak istediğin oyunu seç.</p>
+    </div>
+    <button id="theme-toggle" class="icon-btn" aria-label="Temayı değiştir" title="Temayı değiştir">🌙</button>
   </div>
-</header>
-<div class="bar">
-  <p>Ok tuşlarıyla veya kaydırarak oyna. Aynı sayılar birleşir.</p>
-  <button id="new">Yeni oyun</button>
-</div>
-<div id="board" aria-label="Oyun tahtası">
-  <div class="cells"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div id="tiles"></div>
-  <div id="msg" role="alertdialog" aria-live="polite">
-    <h2 id="mt"></h2><p id="mp"></p>
-    <div><button id="cont">Devam et</button><button id="again">Yeni oyun</button></div>
+
+  <div class="games-grid">
+    <button class="game-card" data-game="2048">
+      <div class="card-top">
+        <div class="game-badge badge-2048">2048</div>
+        <span class="stat-pill" id="home-best-2048">En iyi: 0</span>
+      </div>
+      <h2>2048</h2>
+      <p>Kareleri kaydır, aynı sayıları birleştir ve 2048’e ulaş.</p>
+      <span class="card-cta">Oyna →</span>
+    </button>
+
+    <button class="game-card" data-game="snake">
+      <div class="card-top">
+        <div class="game-badge badge-snake">🐍</div>
+        <span class="stat-pill" id="home-best-snake">En iyi: 0</span>
+      </div>
+      <h2>Yılan</h2>
+      <p>Yemleri topla, büyü ve duvarlara ya da kendine çarpmadan rekor kır.</p>
+      <span class="card-cta">Oyna →</span>
+    </button>
+
+    <button class="game-card" data-game="memory">
+      <div class="card-top">
+        <div class="game-badge badge-memory">★</div>
+        <span class="stat-pill" id="home-best-memory">En az: -</span>
+      </div>
+      <h2>Hafıza</h2>
+      <p>Kartları çevir, aynı çiftleri en az hamlede eşleştir.</p>
+      <span class="card-cta">Oyna →</span>
+    </button>
+
+    <button class="game-card" data-game="xox">
+      <div class="card-top">
+        <div class="game-badge badge-xox">XO</div>
+        <span class="stat-pill" id="home-best-xox">Galibiyet: 0</span>
+      </div>
+      <h2>XOX</h2>
+      <p>Yapay zekaya veya arkadaşına karşı klasik üçlü sıra oyunu.</p>
+      <span class="card-cta">Oyna →</span>
+    </button>
   </div>
-</div>
+</section>
+
+<!-- 2048 OYUNU -->
+<section id="game-2048" class="view game-view" aria-label="2048 oyunu">
+  <div class="top-nav">
+    <button class="btn-ghost back-home">← Ana Sayfa</button>
+    <button class="icon-btn theme-sync" aria-label="Temayı değiştir">🌙</button>
+  </div>
+  <header class="game-header">
+    <h1>2048</h1>
+    <div class="scores">
+      <div class="sc"><small>Puan</small><b id="score">0</b></div>
+      <div class="sc"><small>En iyi</small><b id="best">0</b></div>
+    </div>
+  </header>
+  <div class="bar">
+    <p>Ok tuşlarıyla veya kaydırarak oyna. Aynı sayılar birleşir.</p>
+    <button id="new">Yeni oyun</button>
+  </div>
+  <div id="board" aria-label="Oyun tahtası">
+    <div class="cells"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="tiles"></div>
+    <div id="msg" class="overlay-msg" role="alertdialog" aria-live="polite">
+      <h2 id="mt"></h2><p id="mp"></p>
+      <div><button id="cont">Devam et</button><button id="again">Yeni oyun</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- YILAN OYUNU -->
+<section id="game-snake" class="view game-view" aria-label="Yılan oyunu">
+  <div class="top-nav">
+    <button class="btn-ghost back-home">← Ana Sayfa</button>
+    <button class="icon-btn theme-sync" aria-label="Temayı değiştir">🌙</button>
+  </div>
+  <header class="game-header">
+    <h1>Yılan</h1>
+    <div class="scores">
+      <div class="sc"><small>Puan</small><b id="snake-score">0</b></div>
+      <div class="sc"><small>En iyi</small><b id="snake-best">0</b></div>
+    </div>
+  </header>
+  <div class="bar">
+    <p>Ok tuşları veya WASD ile yönlendir.</p>
+    <button id="snake-new">Yeni oyun</button>
+  </div>
+  <div id="snake-wrap">
+    <canvas id="snake-canvas" width="420" height="420"></canvas>
+    <div id="snake-msg" class="overlay-msg" role="alertdialog" aria-live="polite">
+      <h2>Oyun bitti</h2>
+      <p id="snake-mp"></p>
+      <div><button id="snake-again">Tekrar oyna</button></div>
+    </div>
+  </div>
+  <div class="dpad" aria-label="Yön tuşları">
+    <div></div><button data-sdir="1" aria-label="Yukarı">▲</button><div></div>
+    <button data-sdir="0" aria-label="Sol">◀</button><button data-sdir="3" aria-label="Aşağı">▼</button><button data-sdir="2" aria-label="Sağ">▶</button>
+  </div>
+</section>
+
+<!-- HAFIZA OYUNU -->
+<section id="game-memory" class="view game-view" aria-label="Hafıza oyunu">
+  <div class="top-nav">
+    <button class="btn-ghost back-home">← Ana Sayfa</button>
+    <button class="icon-btn theme-sync" aria-label="Temayı değiştir">🌙</button>
+  </div>
+  <header class="game-header">
+    <h1>Hafıza</h1>
+    <div class="scores">
+      <div class="sc"><small>Hamle</small><b id="mem-moves">0</b></div>
+      <div class="sc"><small>En az</small><b id="mem-best">-</b></div>
+    </div>
+  </header>
+  <div class="bar">
+    <p>İki aynı kartı bularak tüm tahtayı temizle.</p>
+    <button id="mem-new">Yeni oyun</button>
+  </div>
+  <div id="mem-board" aria-label="Hafıza tahtası"></div>
+</section>
+
+<!-- XOX OYUNU -->
+<section id="game-xox" class="view game-view" aria-label="XOX oyunu">
+  <div class="top-nav">
+    <button class="btn-ghost back-home">← Ana Sayfa</button>
+    <button class="icon-btn theme-sync" aria-label="Temayı değiştir">🌙</button>
+  </div>
+  <header class="game-header">
+    <h1>XOX</h1>
+    <div class="scores">
+      <div class="sc"><small>X</small><b id="xox-x">0</b></div>
+      <div class="sc"><small>O</small><b id="xox-o">0</b></div>
+    </div>
+  </header>
+  <div class="bar">
+    <p id="xox-status">Sıra: X</p>
+    <div style="display:flex;gap:8px">
+      <button id="xox-mode" class="btn-ghost">Mod: Yapay Zeka</button>
+      <button id="xox-new">Sıfırla</button>
+    </div>
+  </div>
+  <div id="xox-board" aria-label="XOX tahtası"></div>
+</section>
+
 <script>
+// Tema yönetimi
+var activeGame = null;
+function applyTheme(t){
+  if(t === 'dark' || t === 'light'){
+    document.documentElement.setAttribute('data-theme', t);
+    try{localStorage.setItem('themePref', t)}catch(e){}
+  }else{
+    document.documentElement.removeAttribute('data-theme');
+  }
+  var isDark = document.documentElement.getAttribute('data-theme') === 'dark' ||
+    (!document.documentElement.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var icon = isDark ? '☀️' : '🌙';
+  document.querySelectorAll('#theme-toggle, .theme-sync').forEach(function(b){b.textContent = icon});
+}
+function toggleTheme(){
+  var isDark = document.documentElement.getAttribute('data-theme') === 'dark' ||
+    (!document.documentElement.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  applyTheme(isDark ? 'light' : 'dark');
+}
+try{applyTheme(localStorage.getItem('themePref'))}catch(e){applyTheme(null)}
+document.getElementById('theme-toggle').onclick = toggleTheme;
+document.querySelectorAll('.theme-sync').forEach(function(b){b.onclick = toggleTheme});
+
+// Sayfa ve oyun geçişleri
+function refreshHomeStats(){
+  var b2048 = 0, bSnake = 0, bMem = 0, bXox = 0;
+  try{
+    b2048 = +localStorage.getItem('best2048') || 0;
+    bSnake = +localStorage.getItem('bestSnake') || 0;
+    bMem = +localStorage.getItem('bestMemory') || 0;
+    bXox = +localStorage.getItem('winsXox') || 0;
+  }catch(e){}
+  document.getElementById('home-best-2048').textContent = 'En iyi: ' + b2048;
+  document.getElementById('home-best-snake').textContent = 'En iyi: ' + bSnake;
+  document.getElementById('home-best-memory').textContent = 'En az: ' + (bMem || '-');
+  document.getElementById('home-best-xox').textContent = 'Galibiyet: ' + bXox;
+}
+
+function showHome(){
+  stopSnake();
+  activeGame = null;
+  document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active')});
+  document.getElementById('home-view').classList.add('active');
+  refreshHomeStats();
+}
+
+function openGame(name){
+  stopSnake();
+  activeGame = name;
+  document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active')});
+  document.getElementById('game-' + name).classList.add('active');
+  if(name === '2048' && tiles.length === 0) start2048();
+  if(name === 'snake') startSnake();
+  if(name === 'memory' && !memStarted) startMemory();
+  if(name === 'xox' && !xoxStarted) startXox();
+}
+
+document.querySelectorAll('.game-card').forEach(function(card){
+  card.onclick = function(){openGame(card.getAttribute('data-game'))};
+});
+document.querySelectorAll('.back-home').forEach(function(btn){
+  btn.onclick = showHome;
+});
+
+/* ================= 2048 ================= */
 var tiles=[],grave=[],uid=0,score=0,best=0,won=false,over=false,cont=false,els=new Map();
 var board=document.getElementById('tiles'),msg=document.getElementById('msg');
 try{best=+localStorage.getItem('best2048')||0}catch(e){}
@@ -84,10 +344,10 @@ function spawn(){
   var p=f[Math.random()*f.length|0];
   tiles.push({id:++uid,v:Math.random()<.9?2:4,r:p>>2,c:p&3,isNew:true});
 }
-function start(){
+function start2048(){
   els.forEach(function(e){e.remove()});els.clear();
   tiles=[];grave=[];score=0;won=false;over=false;cont=false;
-  spawn();spawn();msg.classList.remove('on');render();
+  spawn();spawn();msg.classList.remove('on');render2048();
 }
 function stuck(){
   if(tiles.length<16)return false;
@@ -97,7 +357,7 @@ function stuck(){
   }
   return true;
 }
-function move(d){ // 0 sol, 1 yukarı, 2 sağ, 3 aşağı
+function move(d){
   if(over||(won&&!cont))return;
   tiles.forEach(function(t){t.merged=false;t.isNew=false});
   var moved=false,gain=0,reach=false,dead=[],h=d%2===0;
@@ -122,17 +382,17 @@ function move(d){ // 0 sol, 1 yukarı, 2 sağ, 3 aşağı
   grave=dead;score+=gain;
   if(score>best){best=score;try{localStorage.setItem('best2048',best)}catch(e){}}
   spawn();
-  if(reach&&!won){won=true;show('Kazandın!','2048’e ulaştın. İstersen devam edebilirsin.',true)}
-  else if(stuck()){over=true;show('Oyun bitti','Hamle kalmadı. Puanın: '+score,false)}
-  render();
+  if(reach&&!won){won=true;showMsg2048('Kazandın!','2048’e ulaştın. İstersen devam edebilirsin.',true)}
+  else if(stuck()){over=true;showMsg2048('Oyun bitti','Hamle kalmadı. Puanın: '+score,false)}
+  render2048();
 }
-function show(t,p,c){
+function showMsg2048(t,p,c){
   document.getElementById('mt').textContent=t;
   document.getElementById('mp').textContent=p;
   document.getElementById('cont').style.display=c?'':'none';
   setTimeout(function(){msg.classList.add('on')},250);
 }
-function render(){
+function render2048(){
   tiles.forEach(function(t){
     var e=els.get(t.id);
     if(!e){e=document.createElement('div');e.className='tile';e.innerHTML='<div class="in"></div>';board.appendChild(e);els.set(t.id,e)}
@@ -150,21 +410,249 @@ function render(){
   document.getElementById('score').textContent=score;
   document.getElementById('best').textContent=best;
 }
-document.addEventListener('keydown',function(e){
-  var m={ArrowLeft:0,ArrowUp:1,ArrowRight:2,ArrowDown:3,a:0,w:1,d:2,s:3,A:0,W:1,D:2,S:3};
-  if(e.key in m){e.preventDefault();move(m[e.key])}
-});
 var sx,sy,bd=document.getElementById('board');
 bd.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 bd.addEventListener('touchend',function(e){
+  if(activeGame!=='2048')return;
   var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
   if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
   if(Math.abs(dx)>Math.abs(dy))move(dx<0?0:2);else move(dy<0?1:3);
 });
-document.getElementById('new').onclick=start;
-document.getElementById('again').onclick=start;
+document.getElementById('new').onclick=start2048;
+document.getElementById('again').onclick=start2048;
 document.getElementById('cont').onclick=function(){cont=true;msg.classList.remove('on')};
-start();
+
+/* ================= YILAN ================= */
+var snakeTimer=null,snake=[],sDir=2,sNext=2,sFood={x:10,y:10},sScore=0,sBest=0,sGrid=18;
+try{sBest=+localStorage.getItem('bestSnake')||0}catch(e){}
+var sCanvas=document.getElementById('snake-canvas'),sCtx=sCanvas.getContext('2d');
+var sMsg=document.getElementById('snake-msg');
+
+function stopSnake(){
+  if(snakeTimer){clearInterval(snakeTimer);snakeTimer=null}
+}
+function placeFood(){
+  var free=[];
+  for(var y=0;y<sGrid;y++)for(var x=0;x<sGrid;x++){
+    if(!snake.some(function(p){return p.x===x&&p.y===y}))free.push({x:x,y:y});
+  }
+  if(free.length)sFood=free[Math.random()*free.length|0];
+}
+function startSnake(){
+  stopSnake();
+  snake=[{x:8,y:9},{x:7,y:9},{x:6,y:9}];
+  sDir=2;sNext=2;sScore=0;
+  sMsg.classList.remove('on');
+  placeFood();
+  updateSnakeScore();
+  drawSnake();
+  snakeTimer=setInterval(stepSnake,115);
+}
+function updateSnakeScore(){
+  document.getElementById('snake-score').textContent=sScore;
+  document.getElementById('snake-best').textContent=sBest;
+}
+function setSnakeDir(d){
+  if((d+2)%4===sDir)return;
+  sNext=d;
+}
+function stepSnake(){
+  if(activeGame!=='snake')return;
+  sDir=sNext;
+  var head={x:snake[0].x,y:snake[0].y};
+  if(sDir===0)head.x--;else if(sDir===1)head.y--;else if(sDir===2)head.x++;else head.y++;
+  if(head.x<0||head.x>=sGrid||head.y<0||head.y>=sGrid||snake.some(function(p){return p.x===head.x&&p.y===head.y})){
+    stopSnake();
+    document.getElementById('snake-mp').textContent='Puanın: '+sScore;
+    sMsg.classList.add('on');
+    return;
+  }
+  snake.unshift(head);
+  if(head.x===sFood.x&&head.y===sFood.y){
+    sScore+=10;
+    if(sScore>sBest){sBest=sScore;try{localStorage.setItem('bestSnake',sBest)}catch(e){}}
+    updateSnakeScore();
+    placeFood();
+  }else{
+    snake.pop();
+  }
+  drawSnake();
+}
+function drawSnake(){
+  var w=sCanvas.width,cs=w/sGrid;
+  sCtx.clearRect(0,0,w,w);
+  sCtx.fillStyle='#f23f4d';
+  sCtx.beginPath();
+  sCtx.roundRect(sFood.x*cs+3,sFood.y*cs+3,cs-6,cs-6,6);
+  sCtx.fill();
+  snake.forEach(function(p,i){
+    sCtx.fillStyle=i===0?'#1f8f5c':'#2ea86f';
+    sCtx.beginPath();
+    sCtx.roundRect(p.x*cs+1.5,p.y*cs+1.5,cs-3,cs-3,5);
+    sCtx.fill();
+  });
+}
+var sTx,sTy,sWrap=document.getElementById('snake-wrap');
+sWrap.addEventListener('touchstart',function(e){sTx=e.touches[0].clientX;sTy=e.touches[0].clientY},{passive:true});
+sWrap.addEventListener('touchend',function(e){
+  if(activeGame!=='snake')return;
+  var dx=e.changedTouches[0].clientX-sTx,dy=e.changedTouches[0].clientY-sTy;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;
+  if(Math.abs(dx)>Math.abs(dy))setSnakeDir(dx<0?0:2);else setSnakeDir(dy<0?1:3);
+});
+document.querySelectorAll('.dpad button').forEach(function(b){
+  b.onclick=function(){setSnakeDir(+b.getAttribute('data-sdir'))};
+});
+document.getElementById('snake-new').onclick=startSnake;
+document.getElementById('snake-again').onclick=startSnake;
+
+/* ================= HAFIZA ================= */
+var memIcons=['★','◆','▲','●','♣','♠','♥','☀'],memCards=[],memOpen=[],memLock=false,memMoves=0,memBest=0,memStarted=false;
+try{memBest=+localStorage.getItem('bestMemory')||0}catch(e){}
+function startMemory(){
+  memStarted=true;
+  var deck=memIcons.concat(memIcons).sort(function(){return Math.random()-.5});
+  memCards=deck.map(function(sym,i){return{id:i,sym:sym,done:false}});
+  memOpen=[];memLock=false;memMoves=0;
+  document.getElementById('mem-moves').textContent=0;
+  document.getElementById('mem-best').textContent=memBest||'-';
+  var mb=document.getElementById('mem-board');
+  mb.innerHTML='';
+  memCards.forEach(function(c,idx){
+    var btn=document.createElement('button');
+    btn.className='mcard';
+    btn.textContent=c.sym;
+    btn.setAttribute('aria-label','Kart '+(idx+1));
+    btn.onclick=function(){flipMem(idx,btn)};
+    mb.appendChild(btn);
+  });
+}
+function flipMem(idx,btn){
+  var c=memCards[idx];
+  if(memLock||c.done||memOpen.some(function(o){return o.idx===idx}))return;
+  btn.classList.add('open');
+  memOpen.push({idx:idx,btn:btn,c:c});
+  if(memOpen.length===2){
+    memMoves++;
+    document.getElementById('mem-moves').textContent=memMoves;
+    var a=memOpen[0],b=memOpen[1];
+    if(a.c.sym===b.c.sym){
+      a.c.done=true;b.c.done=true;
+      a.btn.classList.add('done');b.btn.classList.add('done');
+      memOpen=[];
+      if(memCards.every(function(x){return x.done})){
+        if(!memBest||memMoves<memBest){
+          memBest=memMoves;
+          try{localStorage.setItem('bestMemory',memBest)}catch(e){}
+          document.getElementById('mem-best').textContent=memBest;
+        }
+      }
+    }else{
+      memLock=true;
+      setTimeout(function(){
+        a.btn.classList.remove('open');b.btn.classList.remove('open');
+        memOpen=[];memLock=false;
+      },550);
+    }
+  }
+}
+document.getElementById('mem-new').onclick=startMemory;
+
+/* ================= XOX ================= */
+var xoxBoard=Array(9).fill(''),xoxTurn='X',xoxOver=false,xoxAI=true,xoxScores={X:0,O:0},xoxStarted=false;
+var xoxWins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function checkXoxWin(b){
+  for(var i=0;i<xoxWins.length;i++){
+    var w=xoxWins[i];
+    if(b[w[0]]&&b[w[0]]===b[w[1]]&&b[w[0]]===b[w[2]])return{winner:b[w[0]],line:w};
+  }
+  if(b.every(Boolean))return{winner:'draw',line:[]};
+  return null;
+}
+function startXox(){
+  xoxStarted=true;
+  xoxBoard=Array(9).fill('');
+  xoxTurn='X';xoxOver=false;
+  document.getElementById('xox-status').textContent='Sıra: X';
+  renderXox([]);
+}
+function renderXox(winLine){
+  var xb=document.getElementById('xox-board');
+  xb.innerHTML='';
+  xoxBoard.forEach(function(v,i){
+    var btn=document.createElement('button');
+    btn.className='xcell'+(v?' '+v.toLowerCase():'')+(winLine.indexOf(i)>=0?' win':'');
+    btn.textContent=v;
+    btn.setAttribute('aria-label','Kare '+(i+1));
+    btn.onclick=function(){playXox(i)};
+    xb.appendChild(btn);
+  });
+  document.getElementById('xox-x').textContent=xoxScores.X;
+  document.getElementById('xox-o').textContent=xoxScores.O;
+}
+function playXox(i){
+  if(xoxOver||xoxBoard[i])return;
+  xoxBoard[i]=xoxTurn;
+  var res=checkXoxWin(xoxBoard);
+  if(res){finishXox(res);return}
+  xoxTurn=xoxTurn==='X'?'O':'X';
+  document.getElementById('xox-status').textContent='Sıra: '+xoxTurn;
+  renderXox([]);
+  if(xoxAI&&xoxTurn==='O'&&!xoxOver){
+    setTimeout(aiMoveXox,220);
+  }
+}
+function aiMoveXox(){
+  if(xoxOver||activeGame!=='xox')return;
+  var empty=[];
+  for(var i=0;i<9;i++)if(!xoxBoard[i])empty.push(i);
+  if(!empty.length)return;
+  // Kazanma veya engelleme hamlesi ara
+  var pick=null;
+  ['O','X'].forEach(function(sym){
+    if(pick!==null)return;
+    empty.forEach(function(idx){
+      if(pick!==null)return;
+      xoxBoard[idx]=sym;
+      if(checkXoxWin(xoxBoard)&&checkXoxWin(xoxBoard).winner===sym)pick=idx;
+      xoxBoard[idx]='';
+    });
+  });
+  if(pick===null)pick=xoxBoard[4]===''?4:empty[Math.random()*empty.length|0];
+  playXox(pick);
+}
+function finishXox(res){
+  xoxOver=true;
+  if(res.winner==='draw'){
+    document.getElementById('xox-status').textContent='Berabere!';
+  }else{
+    xoxScores[res.winner]++;
+    document.getElementById('xox-status').textContent='Kazanan: '+res.winner+'!';
+    if(res.winner==='X'){
+      try{
+        var w=(+localStorage.getItem('winsXox')||0)+1;
+        localStorage.setItem('winsXox',w);
+      }catch(e){}
+    }
+  }
+  renderXox(res.line);
+}
+document.getElementById('xox-new').onclick=startXox;
+document.getElementById('xox-mode').onclick=function(){
+  xoxAI=!xoxAI;
+  this.textContent='Mod: '+(xoxAI?'Yapay Zeka':'2 Oyuncu');
+  startXox();
+};
+
+// Klavye kontrolleri (yalnızca aktif oyuna yönlendirilir)
+document.addEventListener('keydown',function(e){
+  var m={ArrowLeft:0,ArrowUp:1,ArrowRight:2,ArrowDown:3,a:0,w:1,d:2,s:3,A:0,W:1,D:2,S:3};
+  if(!(e.key in m))return;
+  if(activeGame==='2048'){e.preventDefault();move(m[e.key])}
+  else if(activeGame==='snake'){e.preventDefault();setSnakeDir(m[e.key])}
+});
+
+refreshHomeStats();
 </script>
 </body>
 </html>
