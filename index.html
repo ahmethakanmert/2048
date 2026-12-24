@@ -366,10 +366,12 @@ function refreshHomeStats(){
 
 function showHome(){
   stopSnake();
+  if(snakeStarted&&!sOver)sPaused=true;
   activeGame = null;
   document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active')});
   document.getElementById('home-view').classList.add('active');
   refreshHomeStats();
+  saveState();
 }
 
 function openGame(name){
@@ -378,10 +380,14 @@ function openGame(name){
   document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active')});
   document.getElementById('game-' + name).classList.add('active');
   if(name === '2048' && tiles.length === 0) start2048();
-  if(name === 'snake') startSnake();
+  if(name === 'snake'){
+    if(!snakeStarted) startSnake();
+    else if(!sOver) resumeSnake();
+  }
   if(name === 'memory' && !memStarted) startMemory();
   if(name === 'xox' && !xoxStarted) startXox();
   if(name === 'bb' && !bbStarted) startBB();
+  saveState();
 }
 
 document.querySelectorAll('.game-card').forEach(function(card){
@@ -468,6 +474,7 @@ function render2048(){
   grave=[];
   document.getElementById('score').textContent=score;
   document.getElementById('best').textContent=best;
+  saveState();
 }
 var sx,sy,bd=document.getElementById('board');
 bd.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
@@ -479,16 +486,23 @@ bd.addEventListener('touchend',function(e){
 });
 document.getElementById('new').onclick=start2048;
 document.getElementById('again').onclick=start2048;
-document.getElementById('cont').onclick=function(){cont=true;msg.classList.remove('on')};
+document.getElementById('cont').onclick=function(){cont=true;msg.classList.remove('on');saveState()};
 
 /* ================= YILAN ================= */
-var snakeTimer=null,snake=[],sDir=2,sNext=2,sFood={x:10,y:10},sScore=0,sBest=0,sGrid=18;
+var snakeTimer=null,snake=[],sDir=2,sNext=2,sFood={x:10,y:10},sScore=0,sBest=0,sGrid=18,sOver=false,sPaused=false,snakeStarted=false;
 try{sBest=+localStorage.getItem('bestSnake')||0}catch(e){}
 var sCanvas=document.getElementById('snake-canvas'),sCtx=sCanvas.getContext('2d');
 var sMsg=document.getElementById('snake-msg');
 
 function stopSnake(){
   if(snakeTimer){clearInterval(snakeTimer);snakeTimer=null}
+}
+function resumeSnake(){
+  stopSnake();
+  if(sOver||activeGame!=='snake')return;
+  sPaused=false;
+  drawSnake();
+  snakeTimer=setInterval(stepSnake,115);
 }
 function placeFood(){
   var free=[];
@@ -499,6 +513,7 @@ function placeFood(){
 }
 function startSnake(){
   stopSnake();
+  snakeStarted=true;sOver=false;sPaused=false;
   snake=[{x:8,y:9},{x:7,y:9},{x:6,y:9}];
   sDir=2;sNext=2;sScore=0;
   sMsg.classList.remove('on');
@@ -506,24 +521,28 @@ function startSnake(){
   updateSnakeScore();
   drawSnake();
   snakeTimer=setInterval(stepSnake,115);
+  saveState();
 }
 function updateSnakeScore(){
   document.getElementById('snake-score').textContent=sScore;
   document.getElementById('snake-best').textContent=sBest;
 }
 function setSnakeDir(d){
+  if(sPaused&&!sOver)resumeSnake();
   if((d+2)%4===sDir)return;
   sNext=d;
 }
 function stepSnake(){
-  if(activeGame!=='snake')return;
+  if(activeGame!=='snake'||sOver||sPaused)return;
   sDir=sNext;
   var head={x:snake[0].x,y:snake[0].y};
   if(sDir===0)head.x--;else if(sDir===1)head.y--;else if(sDir===2)head.x++;else head.y++;
   if(head.x<0||head.x>=sGrid||head.y<0||head.y>=sGrid||snake.some(function(p){return p.x===head.x&&p.y===head.y})){
+    sOver=true;
     stopSnake();
     document.getElementById('snake-mp').textContent='Puanın: '+sScore;
     sMsg.classList.add('on');
+    saveState();
     return;
   }
   snake.unshift(head);
@@ -536,6 +555,7 @@ function stepSnake(){
     snake.pop();
   }
   drawSnake();
+  saveState();
 }
 function drawSnake(){
   var w=sCanvas.width,cs=w/sGrid;
@@ -568,23 +588,27 @@ document.getElementById('snake-again').onclick=startSnake;
 /* ================= HAFIZA ================= */
 var memIcons=['★','◆','▲','●','♣','♠','♥','☀'],memCards=[],memOpen=[],memLock=false,memMoves=0,memBest=0,memStarted=false;
 try{memBest=+localStorage.getItem('bestMemory')||0}catch(e){}
-function startMemory(){
-  memStarted=true;
-  var deck=memIcons.concat(memIcons).sort(function(){return Math.random()-.5});
-  memCards=deck.map(function(sym,i){return{id:i,sym:sym,done:false}});
-  memOpen=[];memLock=false;memMoves=0;
-  document.getElementById('mem-moves').textContent=0;
+function renderMemoryBoard(){
+  document.getElementById('mem-moves').textContent=memMoves;
   document.getElementById('mem-best').textContent=memBest||'-';
   var mb=document.getElementById('mem-board');
   mb.innerHTML='';
   memCards.forEach(function(c,idx){
     var btn=document.createElement('button');
-    btn.className='mcard';
+    btn.className='mcard'+(c.done?' done':'');
     btn.textContent=c.sym;
     btn.setAttribute('aria-label','Kart '+(idx+1));
     btn.onclick=function(){flipMem(idx,btn)};
     mb.appendChild(btn);
   });
+}
+function startMemory(){
+  memStarted=true;
+  var deck=memIcons.concat(memIcons).sort(function(){return Math.random()-.5});
+  memCards=deck.map(function(sym,i){return{id:i,sym:sym,done:false}});
+  memOpen=[];memLock=false;memMoves=0;
+  renderMemoryBoard();
+  saveState();
 }
 function flipMem(idx,btn){
   var c=memCards[idx];
@@ -606,8 +630,10 @@ function flipMem(idx,btn){
           document.getElementById('mem-best').textContent=memBest;
         }
       }
+      saveState();
     }else{
       memLock=true;
+      saveState();
       setTimeout(function(){
         a.btn.classList.remove('open');b.btn.classList.remove('open');
         memOpen=[];memLock=false;
@@ -648,6 +674,7 @@ function renderXox(winLine){
   });
   document.getElementById('xox-x').textContent=xoxScores.X;
   document.getElementById('xox-o').textContent=xoxScores.O;
+  saveState();
 }
 function playXox(i){
   if(xoxOver||xoxBoard[i])return;
@@ -789,6 +816,7 @@ function bbPlace(idx,r0,c0){
     bbOver=true;
     document.getElementById('bb-mp').textContent='Puanın: '+bbScore;
     setTimeout(function(){document.getElementById('bb-msg').classList.add('on')},240);
+    saveState();
   }
   return true;
 }
@@ -842,6 +870,7 @@ function renderBB(clearedInfo){
   }
   document.getElementById('bb-score').textContent=bbScore;
   document.getElementById('bb-best').textContent=bbBest;
+  saveState();
 }
 function renderBBTray(){
   var tr=document.getElementById('bb-tray');
@@ -936,6 +965,107 @@ document.addEventListener('keydown',function(e){
   else if(activeGame==='snake'){e.preventDefault();setSnakeDir(m[e.key])}
 });
 
+// Durum kaydetme ve geri yükleme (mobil uygulama geçişleri / yeniden yükleme için)
+var STATE_KEY='gameHubState_v1',isRestoring=false;
+function saveState(){
+  if(isRestoring)return;
+  try{
+    var state={
+      activeGame:activeGame,
+      g2048:tiles.length?{
+        tiles:tiles.map(function(t){return{id:t.id,v:t.v,r:t.r,c:t.c}}),
+        uid:uid,score:score,won:won,over:over,cont:cont
+      }:null,
+      snake:snakeStarted&&snake.length?{
+        snake:snake,sDir:sDir,sNext:sNext,sFood:sFood,sScore:sScore,sOver:sOver
+      }:null,
+      memory:memStarted&&memCards.length?{
+        memCards:memCards,memMoves:memMoves
+      }:null,
+      xox:xoxStarted?{
+        xoxBoard:xoxBoard,xoxTurn:xoxTurn,xoxOver:xoxOver,xoxAI:xoxAI,xoxScores:xoxScores
+      }:null,
+      bb:bbStarted?{
+        bbGrid:bbGrid,bbTray:bbTray,bbScore:bbScore,bbOver:bbOver
+      }:null
+    };
+    localStorage.setItem(STATE_KEY,JSON.stringify(state));
+  }catch(e){}
+}
+function restoreState(){
+  isRestoring=true;
+  try{
+    var raw=localStorage.getItem(STATE_KEY);
+    if(!raw){isRestoring=false;return}
+    var st=JSON.parse(raw);
+    if(st.g2048&&Array.isArray(st.g2048.tiles)&&st.g2048.tiles.length){
+      els.forEach(function(e){e.remove()});els.clear();
+      tiles=st.g2048.tiles;uid=st.g2048.uid||0;score=st.g2048.score||0;
+      won=!!st.g2048.won;over=!!st.g2048.over;cont=!!st.g2048.cont;
+      render2048();
+      if(won&&!cont)showMsg2048('Kazandın!','2048’e ulaştın. İstersen devam edebilirsin.',true);
+      else if(over)showMsg2048('Oyun bitti','Hamle kalmadı. Puanın: '+score,false);
+    }
+    if(st.snake&&Array.isArray(st.snake.snake)&&st.snake.snake.length){
+      snakeStarted=true;
+      snake=st.snake.snake;sDir=st.snake.sDir;sNext=st.snake.sNext;
+      sFood=st.snake.sFood;sScore=st.snake.sScore||0;sOver=!!st.snake.sOver;
+      sPaused=!sOver;
+      updateSnakeScore();drawSnake();
+      if(sOver){
+        document.getElementById('snake-mp').textContent='Puanın: '+sScore;
+        sMsg.classList.add('on');
+      }
+    }
+    if(st.memory&&Array.isArray(st.memory.memCards)&&st.memory.memCards.length){
+      memStarted=true;
+      memCards=st.memory.memCards;memMoves=st.memory.memMoves||0;
+      memOpen=[];memLock=false;
+      renderMemoryBoard();
+    }
+    if(st.xox&&Array.isArray(st.xox.xoxBoard)){
+      xoxStarted=true;
+      xoxBoard=st.xox.xoxBoard;xoxTurn=st.xox.xoxTurn||'X';
+      xoxOver=!!st.xox.xoxOver;xoxAI=st.xox.xoxAI!==false;
+      xoxScores=st.xox.xoxScores||{X:0,O:0};
+      document.getElementById('xox-mode').textContent='Mod: '+(xoxAI?'Yapay Zeka':'2 Oyuncu');
+      var res=checkXoxWin(xoxBoard);
+      if(res){
+        document.getElementById('xox-status').textContent=res.winner==='draw'?'Berabere!':'Kazanan: '+res.winner+'!';
+        renderXox(res.line);
+      }else{
+        document.getElementById('xox-status').textContent='Sıra: '+xoxTurn;
+        renderXox([]);
+      }
+    }
+    if(st.bb&&Array.isArray(st.bb.bbGrid)&&st.bb.bbGrid.length===10){
+      bbStarted=true;
+      bbGrid=st.bb.bbGrid;bbTray=st.bb.bbTray||[bbRandPiece(),bbRandPiece(),bbRandPiece()];
+      bbScore=st.bb.bbScore||0;bbOver=!!st.bb.bbOver;
+      renderBB();renderBBTray();
+      if(bbOver){
+        document.getElementById('bb-mp').textContent='Puanın: '+bbScore;
+        document.getElementById('bb-msg').classList.add('on');
+      }
+    }
+    isRestoring=false;
+    if(st.activeGame&&document.getElementById('game-'+st.activeGame)){
+      openGame(st.activeGame);
+    }
+  }catch(e){isRestoring=false}
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){
+    if(activeGame==='snake'&&!sOver){stopSnake();sPaused=true}
+    saveState();
+  }else if(activeGame==='snake'&&sPaused&&!sOver){
+    resumeSnake();
+  }
+});
+window.addEventListener('pagehide',saveState);
+window.addEventListener('beforeunload',saveState);
+
+restoreState();
 refreshHomeStats();
 </script>
 </body>
