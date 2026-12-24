@@ -914,7 +914,8 @@ function bbStartDrag(e,idx){
     });
   });
   document.body.appendChild(el);
-  var yOff=e.pointerType==='touch'?-48:0;
+  var isTouch=e.pointerType==='touch'||e.pointerType==='pen'||window.matchMedia('(pointer:coarse)').matches;
+  var yOff=isTouch?-(cs*p.shape.length/2+56):0;
   bbDrag={idx:idx,el:el,sx:e.clientX,sy:e.clientY,moved:false,yOff:yOff,cs:cs};
   bbUpdateDrag(e.clientX,e.clientY);
 }
