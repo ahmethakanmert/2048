@@ -47,6 +47,7 @@ button:focus-visible{outline:3px solid #5a9bd0;outline-offset:2px}
 .badge-snake{background:#2ea86f}
 .badge-memory{background:#8b73d9}
 .badge-xox{background:#5a9bd0}
+.badge-bb{background:#ee7f3a;font-size:.9rem}
 .stat-pill{background:var(--board);color:var(--fg);font-size:.75rem;font-weight:700;padding:5px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
 .game-card h2{margin:0;font-size:1.2rem;font-weight:800;letter-spacing:-.02em}
 .game-card p{margin:0;color:var(--muted);font-size:.85rem;line-height:1.45;flex:1}
@@ -108,6 +109,23 @@ header.game-header h1{margin:0;font-size:clamp(2.1rem,9vw,3rem);font-weight:800;
 .xcell.o{color:#5a9bd0}
 .xcell.win{background:#e0b04f;color:#14202b}
 
+/* Block Blast 10x10 */
+#bb-wrap{position:relative;width:var(--s);height:var(--s);background:var(--board);border-radius:12px;padding:var(--gap);touch-action:none;user-select:none}
+#bb-board{width:100%;height:100%;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);gap:4px}
+.bb-cell{background:var(--cell);border-radius:4px;transition:transform .12s ease,background-color .12s ease,opacity .12s ease}
+.bb-cell.filled{box-shadow:inset 0 -2px 0 rgba(0,0,0,.16)}
+.bb-cell.ghost{opacity:.55;transform:scale(.94)}
+.bb-cell.clear-hl{filter:brightness(1.22);transform:scale(.92)}
+.bb-cell.pop-clear{animation:pop .22s ease-out}
+#bb-tray{width:var(--s);display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:var(--board);border-radius:12px;padding:10px;min-height:96px;touch-action:none;user-select:none}
+.bb-slot{background:var(--cell);border-radius:8px;display:flex;align-items:center;justify-content:center;min-height:76px;cursor:grab;border:2px solid transparent;transition:border-color .12s ease,transform .12s ease}
+.bb-slot.selected{border-color:#5a9bd0;transform:scale(1.03)}
+.bb-slot.empty{opacity:.25;cursor:default}
+.bb-mini{display:grid;gap:3px;pointer-events:none}
+.bb-mcell{width:13px;height:13px;border-radius:3px}
+.bb-drag{position:fixed;left:0;top:0;pointer-events:none;z-index:100;display:grid;gap:4px;transform:translate(-50%,-50%);opacity:.92}
+.bb-dcell{border-radius:4px;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+
 @media (prefers-reduced-motion:reduce){.tile,.view{transition:none;animation:none}.in{animation:none!important}}
 </style>
 </head>
@@ -161,6 +179,16 @@ header.game-header h1{margin:0;font-size:clamp(2.1rem,9vw,3rem);font-weight:800;
       </div>
       <h2>XOX</h2>
       <p>Yapay zekaya veya arkadaşına karşı klasik üçlü sıra oyunu.</p>
+      <span class="card-cta">Oyna →</span>
+    </button>
+
+    <button class="game-card" data-game="bb">
+      <div class="card-top">
+        <div class="game-badge badge-bb">10×10</div>
+        <span class="stat-pill" id="home-best-bb">En iyi: 0</span>
+      </div>
+      <h2>Block Blast</h2>
+      <p>10×10 tahtaya blokları yerleştir, satır ve sütunları patlat.</p>
       <span class="card-cta">Oyna →</span>
     </button>
   </div>
@@ -267,6 +295,34 @@ header.game-header h1{margin:0;font-size:clamp(2.1rem,9vw,3rem);font-weight:800;
   <div id="xox-board" aria-label="XOX tahtası"></div>
 </section>
 
+<!-- BLOCK BLAST 10x10 -->
+<section id="game-bb" class="view game-view" aria-label="Block Blast 10x10 oyunu">
+  <div class="top-nav">
+    <button class="btn-ghost back-home">← Ana Sayfa</button>
+    <button class="icon-btn theme-sync" aria-label="Temayı değiştir">🌙</button>
+  </div>
+  <header class="game-header">
+    <h1>Block Blast</h1>
+    <div class="scores">
+      <div class="sc"><small>Puan</small><b id="bb-score">0</b></div>
+      <div class="sc"><small>En iyi</small><b id="bb-best">0</b></div>
+    </div>
+  </header>
+  <div class="bar">
+    <p>Blokları 10×10 tahtaya sürükle veya seçip dokun.</p>
+    <button id="bb-new">Yeni oyun</button>
+  </div>
+  <div id="bb-wrap">
+    <div id="bb-board" aria-label="Block Blast 10x10 tahtası"></div>
+    <div id="bb-msg" class="overlay-msg" role="alertdialog" aria-live="polite">
+      <h2>Oyun bitti</h2>
+      <p id="bb-mp"></p>
+      <div><button id="bb-again">Tekrar oyna</button></div>
+    </div>
+  </div>
+  <div id="bb-tray" aria-label="Blok tepsisi"></div>
+</section>
+
 <script>
 // Tema yönetimi
 var activeGame = null;
@@ -293,17 +349,19 @@ document.querySelectorAll('.theme-sync').forEach(function(b){b.onclick = toggleT
 
 // Sayfa ve oyun geçişleri
 function refreshHomeStats(){
-  var b2048 = 0, bSnake = 0, bMem = 0, bXox = 0;
+  var b2048 = 0, bSnake = 0, bMem = 0, bXox = 0, bBb = 0;
   try{
     b2048 = +localStorage.getItem('best2048') || 0;
     bSnake = +localStorage.getItem('bestSnake') || 0;
     bMem = +localStorage.getItem('bestMemory') || 0;
     bXox = +localStorage.getItem('winsXox') || 0;
+    bBb = +localStorage.getItem('bestBlockBlast') || 0;
   }catch(e){}
   document.getElementById('home-best-2048').textContent = 'En iyi: ' + b2048;
   document.getElementById('home-best-snake').textContent = 'En iyi: ' + bSnake;
   document.getElementById('home-best-memory').textContent = 'En az: ' + (bMem || '-');
   document.getElementById('home-best-xox').textContent = 'Galibiyet: ' + bXox;
+  document.getElementById('home-best-bb').textContent = 'En iyi: ' + bBb;
 }
 
 function showHome(){
@@ -323,6 +381,7 @@ function openGame(name){
   if(name === 'snake') startSnake();
   if(name === 'memory' && !memStarted) startMemory();
   if(name === 'xox' && !xoxStarted) startXox();
+  if(name === 'bb' && !bbStarted) startBB();
 }
 
 document.querySelectorAll('.game-card').forEach(function(card){
@@ -643,6 +702,231 @@ document.getElementById('xox-mode').onclick=function(){
   this.textContent='Mod: '+(xoxAI?'Yapay Zeka':'2 Oyuncu');
   startXox();
 };
+
+/* ================= BLOCK BLAST 10x10 ================= */
+var bbGrid=[],bbTray=[null,null,null],bbScore=0,bbBest=0,bbSel=null,bbStarted=false,bbOver=false;
+var bbDrag=null,bbGhost=null;
+try{bbBest=+localStorage.getItem('bestBlockBlast')||0}catch(e){}
+var bbColors=['#f23f4d','#5a9bd0','#2ea86f','#e0b04f','#8b73d9','#ee7f3a','#6f86d6'];
+var bbShapes=[
+  [[1]],
+  [[1,1]],[[1],[1]],
+  [[1,1,1]],[[1],[1],[1]],
+  [[1,1,1,1]],[[1],[1],[1],[1]],
+  [[1,1,1,1,1]],[[1],[1],[1],[1],[1]],
+  [[1,1],[1,1]],
+  [[1,1,1],[1,1,1],[1,1,1]],
+  [[1,0],[1,1]],[[0,1],[1,1]],[[1,1],[1,0]],[[1,1],[0,1]],
+  [[1,0,0],[1,0,0],[1,1,1]],[[0,0,1],[0,0,1],[1,1,1]],[[1,1,1],[1,0,0],[1,0,0]],[[1,1,1],[0,0,1],[0,0,1]],
+  [[1,1,1],[0,1,0]],[[0,1,0],[1,1,1]],[[1,0],[1,1],[1,0]],[[0,1],[1,1],[0,1]],
+  [[1,1,0],[0,1,1]],[[0,1,1],[1,1,0]]
+];
+
+function bbRandPiece(){
+  var shape=bbShapes[Math.random()*bbShapes.length|0];
+  var color=bbColors[Math.random()*bbColors.length|0];
+  return{shape:shape,color:color};
+}
+function startBB(){
+  bbStarted=true;bbOver=false;bbScore=0;bbSel=null;bbGhost=null;
+  bbGrid=Array.from({length:10},function(){return Array(10).fill(null)});
+  bbTray=[bbRandPiece(),bbRandPiece(),bbRandPiece()];
+  document.getElementById('bb-msg').classList.remove('on');
+  renderBB();
+  renderBBTray();
+}
+function bbCanPlace(piece,r0,c0){
+  var sh=piece.shape;
+  for(var r=0;r<sh.length;r++)for(var c=0;c<sh[0].length;c++){
+    if(!sh[r][c])continue;
+    var rr=r0+r,cc=c0+c;
+    if(rr<0||rr>=10||cc<0||cc>=10||bbGrid[rr][cc])return false;
+  }
+  return true;
+}
+function bbAnyMove(){
+  for(var i=0;i<3;i++){
+    var p=bbTray[i];if(!p)continue;
+    for(var r=0;r<10;r++)for(var c=0;c<10;c++){
+      if(bbCanPlace(p,r,c))return true;
+    }
+  }
+  return false;
+}
+function bbPreviewClears(piece,r0,c0){
+  var temp=bbGrid.map(function(row){return row.slice()});
+  var sh=piece.shape;
+  for(var r=0;r<sh.length;r++)for(var c=0;c<sh[0].length;c++){
+    if(sh[r][c])temp[r0+r][c0+c]=piece.color;
+  }
+  var rows=[],cols=[];
+  for(var r=0;r<10;r++)if(temp[r].every(Boolean))rows.push(r);
+  for(var c=0;c<10;c++){
+    var ok=true;for(var r=0;r<10;r++)if(!temp[r][c]){ok=false;break}
+    if(ok)cols.push(c);
+  }
+  return{rows:rows,cols:cols};
+}
+function bbPlace(idx,r0,c0){
+  var piece=bbTray[idx];
+  if(!piece||!bbCanPlace(piece,r0,c0))return false;
+  var sh=piece.shape,placed=0;
+  for(var r=0;r<sh.length;r++)for(var c=0;c<sh[0].length;c++){
+    if(sh[r][c]){bbGrid[r0+r][c0+c]=piece.color;placed++}
+  }
+  var cl=bbPreviewClears(piece,r0,c0);
+  var cleared=cl.rows.length+cl.cols.length;
+  cl.rows.forEach(function(r){for(var c=0;c<10;c++)bbGrid[r][c]=null});
+  cl.cols.forEach(function(c){for(var r=0;r<10;r++)bbGrid[r][c]=null});
+  bbScore+=placed+(cleared?cleared*10+(cleared>1?cleared*10:0):0);
+  if(bbScore>bbBest){bbBest=bbScore;try{localStorage.setItem('bestBlockBlast',bbBest)}catch(e){}}
+  bbTray[idx]=null;
+  bbSel=null;bbGhost=null;
+  if(bbTray.every(function(p){return !p}))bbTray=[bbRandPiece(),bbRandPiece(),bbRandPiece()];
+  renderBB(cl);
+  renderBBTray();
+  if(!bbAnyMove()){
+    bbOver=true;
+    document.getElementById('bb-mp').textContent='Puanın: '+bbScore;
+    setTimeout(function(){document.getElementById('bb-msg').classList.add('on')},240);
+  }
+  return true;
+}
+function renderBB(clearedInfo){
+  var bd=document.getElementById('bb-board');
+  if(!bd.children.length){
+    for(var r=0;r<10;r++)for(var c=0;c<10;c++){
+      var cell=document.createElement('div');
+      cell.className='bb-cell';
+      cell.dataset.r=r;cell.dataset.c=c;
+      cell.onclick=function(){
+        if(bbOver||bbSel===null)return;
+        bbPlace(bbSel,+this.dataset.r,+this.dataset.c);
+      };
+      cell.onmouseenter=function(){
+        if(bbOver||bbSel===null||bbDrag)return;
+        var r=+this.dataset.r,c=+this.dataset.c;
+        if(bbCanPlace(bbTray[bbSel],r,c)){bbGhost={idx:bbSel,r:r,c:c};renderBB()}
+        else if(bbGhost){bbGhost=null;renderBB()}
+      };
+      bd.appendChild(cell);
+    }
+    bd.onmouseleave=function(){if(bbGhost&&!bbDrag){bbGhost=null;renderBB()}};
+  }
+  var ghostCells=new Set(),clearRows=new Set(),clearCols=new Set();
+  if(bbGhost&&bbTray[bbGhost.idx]){
+    var gp=bbTray[bbGhost.idx],sh=gp.shape;
+    for(var r=0;r<sh.length;r++)for(var c=0;c<sh[0].length;c++){
+      if(sh[r][c])ghostCells.add((bbGhost.r+r)+','+(bbGhost.c+c));
+    }
+    var pc=bbPreviewClears(gp,bbGhost.r,bbGhost.c);
+    pc.rows.forEach(function(r){clearRows.add(r)});
+    pc.cols.forEach(function(c){clearCols.add(c)});
+  }
+  var cells=bd.children;
+  for(var i=0;i<100;i++){
+    var r=i/10|0,c=i%10,el=cells[i],val=bbGrid[r][c],key=r+','+c;
+    el.className='bb-cell';
+    el.style.backgroundColor='';
+    if(val){
+      el.classList.add('filled');
+      el.style.backgroundColor=val;
+      if(clearRows.has(r)||clearCols.has(c))el.classList.add('clear-hl');
+    }else if(ghostCells.has(key)){
+      el.classList.add('ghost');
+      el.style.backgroundColor=bbTray[bbGhost.idx].color;
+    }
+    if(clearedInfo&&(clearedInfo.rows.indexOf(r)>=0||clearedInfo.cols.indexOf(c)>=0)){
+      void el.offsetWidth;el.classList.add('pop-clear');
+    }
+  }
+  document.getElementById('bb-score').textContent=bbScore;
+  document.getElementById('bb-best').textContent=bbBest;
+}
+function renderBBTray(){
+  var tr=document.getElementById('bb-tray');
+  tr.innerHTML='';
+  bbTray.forEach(function(p,idx){
+    var slot=document.createElement('div');
+    slot.className='bb-slot'+(p?'':' empty')+(bbSel===idx?' selected':'');
+    if(p){
+      var mini=document.createElement('div');
+      mini.className='bb-mini';
+      mini.style.gridTemplateColumns='repeat('+p.shape[0].length+',13px)';
+      p.shape.forEach(function(row){
+        row.forEach(function(v){
+          var mc=document.createElement('div');
+          mc.className='bb-mcell';
+          if(v)mc.style.backgroundColor=p.color;
+          mini.appendChild(mc);
+        });
+      });
+      slot.appendChild(mini);
+      slot.onpointerdown=function(e){bbStartDrag(e,idx)};
+    }
+    tr.appendChild(slot);
+  });
+}
+function bbStartDrag(e,idx){
+  if(bbOver||!bbTray[idx])return;
+  e.preventDefault();
+  var p=bbTray[idx],bd=document.getElementById('bb-board');
+  var rect=bd.getBoundingClientRect(),cs=(rect.width-36)/10;
+  var el=document.createElement('div');
+  el.className='bb-drag';
+  el.style.gridTemplateColumns='repeat('+p.shape[0].length+','+cs+'px)';
+  p.shape.forEach(function(row){
+    row.forEach(function(v){
+      var dc=document.createElement('div');
+      dc.className='bb-dcell';
+      dc.style.width=cs+'px';dc.style.height=cs+'px';
+      if(v)dc.style.backgroundColor=p.color;
+      el.appendChild(dc);
+    });
+  });
+  document.body.appendChild(el);
+  var yOff=e.pointerType==='touch'?-48:0;
+  bbDrag={idx:idx,el:el,sx:e.clientX,sy:e.clientY,moved:false,yOff:yOff,cs:cs};
+  bbUpdateDrag(e.clientX,e.clientY);
+}
+function bbUpdateDrag(cx,cy){
+  if(!bbDrag)return;
+  if(Math.hypot(cx-bbDrag.sx,cy-bbDrag.sy)>6)bbDrag.moved=true;
+  var px=cx,py=cy+bbDrag.yOff;
+  bbDrag.el.style.left=px+'px';bbDrag.el.style.top=py+'px';
+  var bd=document.getElementById('bb-board'),rect=bd.getBoundingClientRect();
+  var p=bbTray[bbDrag.idx],sh=p.shape,step=(rect.width+4)/10;
+  var r=Math.round((py-rect.top)/step-sh.length/2);
+  var c=Math.round((px-rect.left)/step-sh[0].length/2);
+  if(bbCanPlace(p,r,c)){
+    if(!bbGhost||bbGhost.r!==r||bbGhost.c!==c){bbGhost={idx:bbDrag.idx,r:r,c:c};renderBB()}
+  }else if(bbGhost){
+    bbGhost=null;renderBB();
+  }
+}
+document.addEventListener('pointermove',function(e){if(bbDrag)bbUpdateDrag(e.clientX,e.clientY)});
+document.addEventListener('pointerup',function(){
+  if(!bbDrag)return;
+  var d=bbDrag;bbDrag=null;
+  d.el.remove();
+  if(!d.moved){
+    bbSel=(bbSel===d.idx?null:d.idx);
+    bbGhost=null;
+    renderBB();renderBBTray();
+    return;
+  }
+  if(bbGhost&&bbGhost.idx===d.idx){
+    bbPlace(d.idx,bbGhost.r,bbGhost.c);
+  }else{
+    bbGhost=null;renderBB();
+  }
+});
+document.addEventListener('pointercancel',function(){
+  if(!bbDrag)return;
+  bbDrag.el.remove();bbDrag=null;bbGhost=null;renderBB();
+});
+document.getElementById('bb-new').onclick=startBB;
+document.getElementById('bb-again').onclick=startBB;
 
 // Klavye kontrolleri (yalnızca aktif oyuna yönlendirilir)
 document.addEventListener('keydown',function(e){
